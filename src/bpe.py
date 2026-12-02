@@ -18,7 +18,7 @@ SPECIAL_IDS = {t: i for i, t in enumerate(SPECIAL_TOKENS)}
 BYTE_OFFSET = len(SPECIAL_TOKENS)
 NUM_BYTES = 256
 
-
+# 리스트 순회, 인접한 쌍 확인.
 def get_pair_counts(ids: list[int]) -> dict[tuple[int, int], int]:
     """
     TODO 1 (약 3줄): 인접한 token pair가 몇 번 나오는지 셉니다.
@@ -29,7 +29,12 @@ def get_pair_counts(ids: list[int]) -> dict[tuple[int, int], int]:
 
     힌트: zip(ids, ids[1:])를 쓰면 인접 쌍을 순회할 수 있습니다.
     """
-    raise NotImplementedError("get_pair_counts를 구현하세요.")
+    count = {}
+    for pair in zip(ids, ids[1:]):
+        count[pair] = count.get(pair,0)+1
+
+    return count
+
 
 
 def merge_pair(ids: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
