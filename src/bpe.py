@@ -123,7 +123,7 @@ class BPETokenizer:
                 break
 
             new_id = len(self.id_to_token)
-            new_token = self.id_to_tokenp[pair[0]] + self.id_to_token[pair[1]]
+            new_token = self.id_to_token[pair[0]] + self.id_to_token[pair[1]]
 
             self.id_to_token[new_id] = new_token
             self.token_to_id[new_token] = new_id
