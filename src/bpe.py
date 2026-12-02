@@ -29,7 +29,11 @@ def get_pair_counts(ids: list[int]) -> dict[tuple[int, int], int]:
 
     힌트: zip(ids, ids[1:])를 쓰면 인접 쌍을 순회할 수 있습니다.
     """
-    raise NotImplementedError("get_pair_counts를 구현하세요.")
+    result = {}
+    for pair in zip(ids, ids[1:]):
+        result[pair] = result.get(pair, 0) + 1        
+
+    return result
 
 
 def merge_pair(ids: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
@@ -45,8 +49,22 @@ def merge_pair(ids: list[int], pair: tuple[int, int], new_id: int) -> list[int]:
     - 왼쪽부터 훑으면서 매칭되면 두 칸을 건너뜁니다. 겹쳐서 치환하면 안 됩니다.
     - 입력 리스트를 제자리에서 수정하지 말고 새 리스트를 반환하세요.
     """
-    raise NotImplementedError("merge_pair를 구현하세요.")
+    cnt = 0
+    merged_pair = []
 
+    while cnt < len(ids):                
+        if cnt + 1 < len(ids) and (ids[cnt], ids[cnt+1]) == pair:
+            merged_pair.append(new_id)
+            cnt = cnt + 2
+        else :
+            merged_pair.append(ids[cnt])
+            cnt = cnt + 1    
+    return merged_pair
+
+# 회고 : 
+# 1. append 까먹어서 직접 대입했음
+# 2. 반복문 첫번째 조건문에서 마지막 원소에 대해 ids[cnt] == pair[0]를 만족하면 인덱스 에러가 발생하는 것을 인지 못했음
+# => cnt + 1 < len(ids) 조건 추가
 
 class BPETokenizer:
     def __init__(self, vocab_size: int = 3000):
@@ -94,9 +112,14 @@ class BPETokenizer:
         따라서 merges의 순서와 새 ID 규칙이 어긋나면 encode 결과가 달라집니다.
         """
         self._init_special_tokens()
-        ids = [b + BYTE_OFFSET for b in corpus.encode("utf-8")]
+        ids = [b + BYTE_OFFSET for b in corpus.encode("utf-8")]        
         while len(self.id_to_token) < self.vocab_size:
-            raise NotImplementedError("BPETokenizer.train의 병합 루프를 구현하세요.")
+            # pair_cnt = get_pair_counts(ids)
+            # if not pair_cnt: break
+
+            # most_frequent_key = max(pair_cnt, key=lambda p: (pair_cnt[p], -p[0], -p[1]))
+            # if pair_cnt[most_frequent_key] < 2: break
+            raise NotImplementedError("BPETokenizer.train의 병합 루프를 구현하세요.")        
         return self
 
     def save(self, path):
