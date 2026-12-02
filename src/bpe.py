@@ -11,6 +11,7 @@ train은 이 두 함수로 "가장 자주 붙어 나오는 pair를 새 token으�
 """
 import json
 from pathlib import Path
+from collections import Counter
 
 PAD_TOKEN, UNK_TOKEN, BOS_TOKEN, EOS_TOKEN = "<pad>", "<unk>", "<bos>", "<eos>"
 SPECIAL_TOKENS = [PAD_TOKEN, UNK_TOKEN, BOS_TOKEN, EOS_TOKEN]
@@ -29,6 +30,7 @@ def get_pair_counts(ids: list[int]) -> dict[tuple[int, int], int]:
 
     힌트: zip(ids, ids[1:])를 쓰면 인접 쌍을 순회할 수 있습니다.
     """
+    return Counter(zip(ids, ids[1:]))
     result = {}
     for pair in zip(ids, ids[1:]):
         result[pair] = result.get(pair, 0) + 1        
@@ -114,13 +116,26 @@ class BPETokenizer:
         self._init_special_tokens()
         ids = [b + BYTE_OFFSET for b in corpus.encode("utf-8")]        
         while len(self.id_to_token) < self.vocab_size:
-            # pair_cnt = get_pair_counts(ids)
-            # if not pair_cnt: break
+            pair_cnt = get_pair_counts(ids)
+            if not pair_cnt: break
 
-            # most_frequent_key = max(pair_cnt, key=lambda p: (pair_cnt[p], -p[0], -p[1]))
-            # if pair_cnt[most_frequent_key] < 2: break
-            raise NotImplementedError("BPETokenizer.train의 병합 루프를 구현하세요.")        
+            target_key = max(pair_cnt, key=lambda p: (pair_cnt[p], -p[0], -p[1]))
+            if pair_cnt[target_key] < 2: break
+
+            new_id = len(self.id_to_token)     
+            new_byte = self.id_to_token[target_key[0]] + self.id_to_token[target_key[1]]
+
+            self.id_to_token[new_id] = new_byte
+            self.token_to_id[new_byte] = new_id
+            self.merges.append(target_key)
+
+            ids = merge_pair(ids, target_key, new_id)
         return self
+        # 회고 : 
+        # 1) target_key = max(pair_cnt, key=lambda p: (pair_cnt[p], -p[0], -p[1])) 표현에 시간 소요
+        # 2) token이 byte로 표현된다는 것을 이해하는데 시간이 걸림
+        # 3) 두 token의 bytes를 이어 붙인다는 것이 두 바이트를 더하기만 하면 된다는 것을 알기까지 시간이 걸림
+        # 4) ids를 merge_pair를 이용해 반환되는 리스트로 갱신해줘야한다는 것을 나중에 꺠달음
 
     def save(self, path):
         path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
