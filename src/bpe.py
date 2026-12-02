@@ -114,13 +114,23 @@ class BPETokenizer:
         # 학습할 문자열을 바이트 토큰 ID목록으로 변환. 초기 사전 특수토큰 4개, 바이트 토큰 256개
         ids = [b + BYTE_OFFSET for b in corpus.encode("utf-8")]
         while len(self.id_to_token) < self.vocab_size:
-            count = get_pair_counts(ids)
+            counts = get_pair_counts(ids)
+            if not counts:
+                break
 
-            if(count[])
+            pair = max(counts, key=lambda p: (counts[p], -p[0], -p[1]))
+            if counts[pair] < 2:
+                break
 
+            new_id = len(self.id_to_token)
+            new_token = self.id_to_tokenp[pair[0]] + self.id_to_token[pair[1]]
 
+            self.id_to_token[new_id] = new_token
+            self.token_to_id[new_token] = new_id
+            self.merges.append(pair)
 
-            raise NotImplementedError("BPETokenizer.train의 병합 루프를 구현하세요.")
+            ids = merge_pair(ids, pair, new_id)
+
         return self
 
     def save(self, path):
