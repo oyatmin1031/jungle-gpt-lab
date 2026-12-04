@@ -46,11 +46,10 @@ def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None)
         #attn_scores[mask] = float('-inf') # boolean mask indexing
 
     attn_weights = torch.softmax(attn_scores/math.sqrt(keys.size(-1)), dim=-1)
-
+    weight_for_context = attn_weights
+    
     if dropout is not None:
-        weight = dropout(attn_weights.clone())
-        context_vec = weight@values
-    else :
-        context_vec = attn_weights@values
+        weight_for_context = dropout(attn_weights.clone())
 
+    context_vec = weight_for_context@values            
     return context_vec, attn_weights
