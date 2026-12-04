@@ -7,6 +7,8 @@ Day 4에서는 multi-head reshape 없이, head 하나에서 attention 계산 자
 queries, keys, values는 이미 W_query, W_key, W_value를 거친 값이라고 가정합니다.
 Day 5의 MultiHeadAttention.forward는 head를 나눈 뒤 이 함수를 그대로 호출합니다.
 """
+from math import sqrt
+
 import torch
 
 
@@ -40,4 +42,14 @@ def scaled_dot_product_attention(queries, keys, values, mask=None, dropout=None)
     - softmax 축이 마지막 축이 아님             -> 행 합이 1이 아님
     - mask의 True/False를 반대로 사용           -> 미래 weight 테스트 실패
     """
-    raise NotImplementedError("scaled_dot_product_attention을 구현하세요.")
+    attn_scores = queries @ keys.transpose(-2, -1)
+    if mask is not None:
+        attn_scores = attn_scores.masked_fill(mask, float("-inf"))
+    attn_weights = torch.softmax(
+        attn_scores / sqrt(keys.shape[-1]), dim = -1
+    )
+    weights_for_sum = attn_weights
+    if dropout is not None:
+        weights_for_sum = dropout(attn_weights)
+    context_vec = weights_for_sum @ values
+    return (context_vec, attn_weights)
