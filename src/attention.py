@@ -63,17 +63,21 @@ class MultiHeadAttention(nn.Module):
         - 결합할 때 축을 바꾼 뒤 바로 view              -> RuntimeError (memory layout 문제)
         - self.dropout을 넘기지 않음                   -> attention dropout 테스트 실패
         """
+        #각 batch, Token, 벡터 길이.
         B, T, d_in = x.shape
+        #각 어텐션 헤드 수, 헤드 하나가 사용하는 벡터 길이.
         H, D = self.num_heads, self.head_dim   
 
         queries = self.W_query(x)
         keys = self.W_key(x)
         values = self.W_value(x)
-        
+
+        # H X D개로 묶는다.
         queries = queries.reshape(B,T,H,D)
         keys = keys.reshape(B,T,H,D)
         values = values.reshape(B,T,H,D)
 
+        # (B,H,T,D)로 맞춘다.
         queries = queries.transpose(1,2)
         keys = keys.transpose(1,2)
         values = values.transpose(1,2)
