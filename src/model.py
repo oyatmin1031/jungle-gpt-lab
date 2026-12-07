@@ -178,7 +178,8 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
         window = idx[:, -context_size :] # (B, 현재T)
 
         # 현재 문맥 맨 뒤에 이어질 토큰 후보들의 점수를 꺼낸다.
-        next_scores = model(window) [:, -1, :] #(B, V)
+        with torch.no_grad():
+            next_scores = model(window) [:, -1, :] #(B, V)
 
         # 각 샘플에서 점수가 가장 큰 후보의 어휘 ID를 선택한다.
         next_id = next_scores.argmax(dim = -1, keepdim = True) #(B, 1)
