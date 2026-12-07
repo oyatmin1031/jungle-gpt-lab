@@ -63,27 +63,29 @@ class MultiHeadAttention(nn.Module):
         - 결합할 때 축을 바꾼 뒤 바로 view              -> RuntimeError (memory layout 문제)
         - self.dropout을 넘기지 않음                   -> attention dropout 테스트 실패
         """
-        q, k, v = self.W_query(x), self.W_key(x), self.W_value(x)
-        H, D = self.num_heads, self.head_dim        
-        
-        q = q.unflatten(dim=-1, sizes = (H, D))
-        k = k.unflatten(dim=-1, sizes = (H, D))
-        v = v.unflatten(dim=-1, sizes = (H, D))
+        B, T, d_in = x.shape
+        H, D = self.num_heads, self.head_dim
 
-        q, k, v = q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2)
+        queries = self.W_query(x)
+        keys = self.W_key(x)
+        values = self.W_value(x)
 
-        if causal_mask == True:
-            T = x.shape[1]
-            mask = self.mask[:T,:T].bool()
-            context_vec, attn_weights = scaled_dot_product_attention(q, k, v, mask, self.dropout)
-        else :
-            context_vec, attn_weights = scaled_dot_product_attention(q, k, v, None, self.dropout)
-                
-        context_vec = context_vec.transpose(1,2)
-        context_vec = context_vec.flatten(start_dim=-2)
+        queries = queries.view(B, T, H, D).transpose(1, 2)
+        keys = keys.view(B, T, H, D).transpose(1, 2)
+        values = values.view(B, T, H, D).transpose(1, 2)
+
+        mask = self.mask.bool()[:T, :T] if causal_mask else None
+
+        context_vec, attn_weights = scaled_dot_product_attention(
+            queries, keys, values, mask=mask, dropout=self.dropout)
+
+        context_vec = context_vec.transpose(1, 2).contiguous().view(B, T, self.d_out)
+
         context_vec = self.out_proj(context_vec)
 
-        if return_attention_weights == True:
+        if return_attention_weights:
             return context_vec, attn_weights
-
         return context_vec
+
+
+
