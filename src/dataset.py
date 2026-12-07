@@ -28,12 +28,16 @@ class GPTDatasetV1(Dataset):
         # - target에 한 칸이 더 필요하므로, 마지막 시작 위치에서도
         #   시작 + max_length 위치의 token이 존재해야 합니다.
         # - 각 조각은 torch.tensor로 바꿔 self.input_ids, self.target_ids에 추가합니다.
+        
         for i in range(0, len(token_ids) - max_length, stride):
-            input = token_ids[i : i + max_length]
-            target = token_ids[i + 1 : i + 1 + max_length]
-            self.input_ids.append(torch.tensor(input))
-            self.target_ids.append(torch.tensor(target))
+            input_t = torch.tensor(token_ids[i : i + max_length])
+            target_t = torch.tensor(token_ids[(i + 1) : i + (max_length + 1)])
 
+            self.input_ids.append(input_t)
+            self.target_ids.append(target_t)
+
+    # 회고 : 
+    # torch.tensor 사용법
     def __len__(self):
         return len(self.input_ids)
 
