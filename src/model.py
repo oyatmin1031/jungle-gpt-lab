@@ -175,7 +175,7 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
 
     for _ in range(max_new_tokens):
         # 모델이 한 번에 받을 수 있는 길이만큼 최근 토큰을 가져온다.
-        window = idx[:, context_size :] # (B, 현재T)
+        window = idx[:, -context_size :] # (B, 현재T)
 
         # 현재 문맥 맨 뒤에 이어질 토큰 후보들의 점수를 꺼낸다.
         next_scores = model(window) [:, -1, :] #(B, V)
