@@ -76,7 +76,7 @@ class MultiHeadAttention(nn.Module):
         queries = queries.reshape(B,T,H,D)
         keys = keys.reshape(B,T,H,D)
         values = values.reshape(B,T,H,D)
-
+    
         # (B,H,T,D)로 맞춘다.
         queries = queries.transpose(1,2)
         keys = keys.transpose(1,2)

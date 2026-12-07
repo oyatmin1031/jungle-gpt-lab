@@ -37,7 +37,9 @@ class LayerNorm(nn.Module):
         - 분산은 unbiased=False (편향 분산)를 씁니다. nn.LayerNorm과 수치를 맞추기 위함입니다.
         - `return x`로 두면 shape 테스트는 통과하지만 평균/표준편차 테스트에서 잡힙니다.
         """
-        raise NotImplementedError("LayerNorm.forward를 구현하세요.")
+        mean = x.mean(dim=-1, keepdim=True)
+        var = x.var(dim=-1, keepdim=True, unbiased=False)
+        return self.scale * (x - mean) / torch.sqrt(var + self.eps) + self.shift
 
 
 class GELU(nn.Module):
@@ -57,7 +59,12 @@ class FeedForward(nn.Module):
         #
         # 각 token 벡터를 독립적으로 4배 크기로 확장하고, 비선형 변환한 뒤, 원래 크기로 줄입니다.
         # 활성화 함수를 빼면 두 Linear가 하나의 선형 변환이 되어 비선형성 테스트에서 잡힙니다.
-        raise NotImplementedError("FeedForward.__init__에서 self.layers를 정의하세요.")
+        emb_dim = cfg["emb_dim"]
+        self.layers = nn.Sequential(
+            nn.Linear(emb_dim, 4 * emb_dim),
+            GELU(),
+            nn.Linear(4 * emb_dim, emb_dim),
+        )
 
     def forward(self, x):
         return self.layers(x)
@@ -85,7 +92,15 @@ class TransformerBlock(nn.Module):
         각 경로에 들어가기 직전의 x를 shortcut으로 보관했다가 마지막에 더합니다.
         shortcut을 빼도 shape 테스트는 통과하지만 residual 테스트에서 잡힙니다.
         """
-        raise NotImplementedError("TransformerBlock.forward를 구현하세요.")
+        shortcut = x
+        x = self.norm1(x)
+        x = self.att(x)
+        x = shortcut + self.drop_shortcut(x)
+
+        shortcut = x
+        x = self.norm2(x)
+        x = self.ff(x)
+        return shortcut + self.drop_shortcut(x)
 
 
 class GPTModel(nn.Module):
@@ -111,7 +126,23 @@ class GPTModel(nn.Module):
         - 위치 인덱스는 0..T-1입니다. 입력과 같은 device에 만들어야 GPU에서 오류가 나지 않습니다.
         - logits는 softmax 전 점수입니다. loss는 train.py의 calc_loss_batch에서 계산합니다.
         """
-        raise NotImplementedError("GPTModel.forward를 구현하세요.")
+        seq_len = in_idx.shape[1]
+
+        # 같은 배치의 샘플들은 이 위치 번호를 공통으로 사용.
+        positions = torch.arange(seq_len, device = in_idx.device)
+
+        #위치 벡터가 배치 전체에 브로드캐스팅
+        x = self.tok_emb(in_idx) + self.pos_emb(positions)
+        x = self.drop_emb
+
+        # 블록을 하나 지날 때마다 각 위치의 벡터 내용이 달라진다.
+        # 블록을 전부 지나도 shape은 계속 (B, T, D)다.
+        x = self.trf_blocks(x)
+        x = self.final_norm(x)
+
+        # 모든 위치에 동일한 출력층을 적용한다.
+        # 각 위치마다 어휘 전체에 대한 점수표가 하나씩 생긴다.
+        return self.out_head(x)
 
 
 def generate_text_simple(model, idx, max_new_tokens, context_size):
