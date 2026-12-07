@@ -170,4 +170,20 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
     생성 중에는 gradient가 필요 없으므로 torch.no_grad()로 감쌉니다.
     temperature/top-k를 붙인 확장판은 train.py의 generate()로 제공됩니다.
     """
-    raise NotImplementedError("generate_text_simple을 구현하세요.")
+
+    model.eval()
+
+    for _ in range(max_new_tokens):
+        # 모델이 한 번에 받을 수 있는 길이만큼 최근 토큰을 가져온다.
+        window = idx[:, context_size :] # (B, 현재T)
+
+        # 현재 문맥 맨 뒤에 이어질 토큰 후보들의 점수를 꺼낸다.
+        next_scores = model(window) [:, -1, :] #(B, V)
+
+        # 각 샘플에서 점수가 가장 큰 후보의 어휘 ID를 선택한다.
+        next_id = next_scores.argmax(dim = -1, keepdim = True) #(B, 1)
+        
+        # 각 샘플의 맨 뒤에 한 칸씩 붙인다.
+        idx = torch.cat([idx, next_id], dim =1)  # (B, 기존 길이 +1)
+
+    return idx
