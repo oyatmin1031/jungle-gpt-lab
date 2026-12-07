@@ -131,7 +131,27 @@ class GPTModel(nn.Module):
         - 위치 인덱스는 0..T-1입니다. 입력과 같은 device에 만들어야 GPU에서 오류가 나지 않습니다.
         - logits는 softmax 전 점수입니다. loss는 train.py의 calc_loss_batch에서 계산합니다.
         """
-        raise NotImplementedError("GPTModel.forward를 구현하세요.")
+        # token_ids에는 정수 토큰 ID가 들어 있다. shape은 (B, T).
+        seq_len = in_idx.shape[1]
+
+        # 예를 들어 T=4라면 [0, 1, 2, 3].
+        # 같은 배치의 샘플들은 이 위치 번호를 공통으로 사용한다.
+        positions = torch.arange(seq_len, device=in_idx.device)
+
+        # (B, T, D) + (T, D) → (B, T, D)
+        # 위치 벡터가 배치 전체에 브로드캐스팅된다.
+        x = self.tok_emb(in_idx) + self.pos_emb(positions)
+        x = self.drop_emb(x)
+
+        # 블록을 하나 지날 때마다 각 위치의 벡터 내용이 달라진다.
+        # 블록을 전부 지나도 shape은 계속 (B, T, D)다.
+        x = self.trf_blocks(x)
+        x = self.final_norm(x)
+
+        # 모든 위치에 동일한 출력층을 적용한다.
+        # 각 위치마다 어휘 전체에 대한 점수표가 하나씩 생긴다.
+        return self.out_head(x)
+    
 
 
 def generate_text_simple(model, idx, max_new_tokens, context_size):
