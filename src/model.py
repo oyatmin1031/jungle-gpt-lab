@@ -131,7 +131,7 @@ class GPTModel(nn.Module):
         - 위치 인덱스는 0..T-1입니다. 입력과 같은 device에 만들어야 GPU에서 오류가 나지 않습니다.
         - logits는 softmax 전 점수입니다. loss는 train.py의 calc_loss_batch에서 계산합니다.
         """
-        # token_ids에는 정수 토큰 ID가 들어 있다. shape은 (B, T).
+        # in_idx에는 정수 토큰 ID가 들어 있다. shape은 (B, T).
         seq_len = in_idx.shape[1]
 
         # 예를 들어 T=4라면 [0, 1, 2, 3].
