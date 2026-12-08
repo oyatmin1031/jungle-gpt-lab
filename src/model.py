@@ -144,7 +144,7 @@ class GPTModel(nn.Module):
         x = self.drop_emb(x)
 
         # 블록을 하나 지날 때마다 각 위치의 벡터 내용이 달라진다.
-        # 블록을 전부 지나도 shape은 계속 (B, T, D)다.
+        # 블록을 전부 지나도 shape은 계속 (B, T, D)다. 벡터 정규화
         x = self.trf_blocks(x)
         x = self.final_norm(x)
 
