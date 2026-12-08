@@ -131,16 +131,27 @@ class GPTModel(nn.Module):
         - 위치 인덱스는 0..T-1입니다. 입력과 같은 device에 만들어야 GPU에서 오류가 나지 않습니다.
         - logits는 softmax 전 점수입니다. loss는 train.py의 calc_loss_batch에서 계산합니다.
         """
-        tok_embeds = self.tok_emb(in_idx)
-        pos_embeds = self.pos_emb(
-            torch.arange(in_idx.shape[1], device=in_idx.device)
-        )
-        x = tok_embeds + pos_embeds
+        # in_idx에는 정수 토큰 ID가 들어 있다. shape은 (B, T).
+        seq_len = in_idx.shape[1]
+
+        # 예를 들어 T=4라면 [0, 1, 2, 3].
+        # 같은 배치의 샘플들은 이 위치 번호를 공통으로 사용한다.
+        positions = torch.arange(seq_len, device=in_idx.device)
+
+        # (B, T, D) + (T, D) → (B, T, D)
+        # 위치 벡터가 배치 전체에 브로드캐스팅된다.
+        x = self.tok_emb(in_idx) + self.pos_emb(positions)
         x = self.drop_emb(x)
+
+        # 블록을 하나 지날 때마다 각 위치의 벡터 내용이 달라진다.
+        # 블록을 전부 지나도 shape은 계속 (B, T, D)다.
         x = self.trf_blocks(x)
         x = self.final_norm(x)
-        logits = self.out_head(x)
-        return logits
+
+        # 모든 위치에 동일한 출력층을 적용한다.
+        # 각 위치마다 어휘 전체에 대한 점수표가 하나씩 생긴다.
+        return self.out_head(x)
+    
 
 
 def generate_text_simple(model, idx, max_new_tokens, context_size):
@@ -159,13 +170,21 @@ def generate_text_simple(model, idx, max_new_tokens, context_size):
     생성 중에는 gradient가 필요 없으므로 torch.no_grad()로 감쌉니다.
     temperature/top-k를 붙인 확장판은 train.py의 generate()로 제공됩니다.
     """
-    for _ in range(max_new_tokens):
-        idx_cond = idx[:, -context_size:]
-        with torch.no_grad():
-            logits = model(idx_cond)
 
-        logits = logits[:, -1, :]
-        idx_next = torch.argmax(logits, dim = -1, keepdim = True)
-        idx = torch.cat((idx, idx_next), dim = 1)
+    model.eval()
+
+    for _ in range(max_new_tokens):
+        # 모델이 한 번에 받을 수 있는 길이만큼 최근 토큰을 가져온다.
+        window = idx[:, -context_size :] # (B, 현재T)
+
+        # 현재 문맥 맨 뒤에 이어질 토큰 후보들의 점수를 꺼낸다.
+        with torch.no_grad():
+            next_scores = model(window) [:, -1, :] #(B, V)
+
+        # 각 샘플에서 점수가 가장 큰 후보의 어휘 ID를 선택한다.
+        next_id = next_scores.argmax(dim = -1, keepdim = True) #(B, 1)
+        
+        # 각 샘플의 맨 뒤에 한 칸씩 붙인다.
+        idx = torch.cat([idx, next_id], dim =1)  # (B, 기존 길이 +1)
 
     return idx
