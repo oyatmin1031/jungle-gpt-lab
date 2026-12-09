@@ -24,10 +24,14 @@ text
 -> cross entropy loss / 다음 token 생성
 -> out_head 교체 -> 마지막 non-pad 위치 logits (2, 2)
 ```
-<img width="1755" height="896" alt="image" src="https://github.com/user-attachments/assets/68ae1d5f-0b88-417e-844c-1d22864a4027" />
+<img width="1630" height="965" alt="image" src="https://github.com/user-attachments/assets/8e01fc2d-beff-44e1-8c28-30743b5b486a" />
 
 
-설명:
+
+
+
+
+
 
 ---
 
@@ -75,11 +79,10 @@ GPT는 토큰·위치 임베딩을 블록들과 최종 정규화에 통과시킨
 - 초기 loss와 `ln(vocab_size)` 비교: 5.861 vs 5.704
 - tiny-batch overfit: 초기 loss 5.718 -> 최종 loss 0.0030 (200 step)
 - causal mask 확인 (mask 적용 전·후 attention matrix, 미래 token 변경 실험):
-<img width="1800" height="980" alt="image" src="https://github.com/user-attachments/assets/96f443e2-6017-4180-b84f-0ba7d31fdf72" />
-
-
+<img width="1700" height="925" alt="image" src="https://github.com/user-attachments/assets/6d6c3363-5990-4b9e-814b-1a009db09a6f" />
 
 미래 token 변경 해도 과거 출력 동일함 확인
+
 ---
 
 ## 4. 규모별 실행
@@ -91,7 +94,30 @@ GPT는 토큰·위치 임베딩을 블록들과 최종 정규화에 통과시킨
 | Basic | 3000 | 128 | 2,954,112| 784| 2/2| 8.156->6.759| 8.162->6.805|
 
 - 실행 환경 (로컬 CPU / Colab GPU 등):
-- loss curve: (이미지 첨부)
+- loss curve: 
+
+[Smoke]
+<br/>
+<img width="700" height="400" alt="image" src="https://github.com/user-attachments/assets/81c5b023-dced-4d60-8583-6493894d6866" />
+<br/>
+  - 초반에 훈련·검증 손실이 빠르게 감소. <br/>
+  - 마지막 구간에서 훈련 손실은 조금 상승했지만, 검증 손실은 계속 감소.<br/>
+  - 작은 데이터와 짧은 학습으로 전체 학습 과정이 동작하는 것을 확인한 결과.
+<br/>
+[Light]
+<br/>
+<img width="700" height="400" alt="image" src="https://github.com/user-attachments/assets/01ac6835-d4a3-40ea-80b3-58d3e76f1ce2" />
+<br/>
+  - 초반 손실 감소 이후 완만한 구간을 거쳐 다시 감소.<br/>
+  - 마지막에는 훈련 손실이 검증 손실보다 낮고, 두 값의 차이는 0.193.<br/>
+  - 검증 손실도 감소하고 있어, 기록된 구간에서는 학습이 검증 데이터의 예측에도 도움이 됨.
+<br/>
+[Basic]
+<br/>
+<img width="700" height="400" alt="image" src="https://github.com/user-attachments/assets/9e85b513-7e3c-4d65-8c6f-2cf9375ef714" />
+<br/>
+
+    
 - 완료한 가장 큰 규모의 생성 예시 (prompt, 생성 방식, 결과):
 - 감성 분류 실행 조건 (backbone, 데이터 수, max_length, epoch):
 - 감성 분류 loss, 관찰 정확도, 예측 예시:
