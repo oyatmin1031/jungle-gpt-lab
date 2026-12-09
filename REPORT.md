@@ -86,7 +86,7 @@ Smoke·Light·Basic에서 다음 토큰 예측 학습을 완료. 아래 손실�
 
 - 실행 환경: (기록 필요)
 
-<img width="2172" height="724" alt="규모별 사전학습 손실" src="https://github.com/user-attachments/assets/ef753e91-30cf-4b7c-bd6f-8ea89e8e59f4" />
+<img alt="규모별 사전학습 손실" src="assets/report/section4-1-trimmed.png" />
 
 모든 규모에서 훈련·검증 손실이 감소함을 확인.
 
@@ -118,16 +118,14 @@ Smoke·Light·Basic에서 다음 토큰 예측 학습을 완료. 아래 손실�
 
 ### 4.4 감성 분류 결과
 
-훈련 손실은 `0.797 → 0.480`, 검증 손실은 `0.848 → 0.712`로 감소.<br/>
-<br/>
-<img width="1750" height="900" alt="image" src="https://github.com/user-attachments/assets/959841d9-9dc2-44ec-bf9e-8d8d7879e7d6" />
-<br/>
+훈련 손실은 `0.797 → 0.480`, 검증 손실은 `0.848 → 0.712`로 감소.
+
+<img alt="image" src="assets/report/section4-2-trimmed.png" />
 | Epoch | Training accuracy | Validation accuracy |
 |---|---:|---:|
 | 1 | 60.00% | 53.75% |
 | 2 | 62.50% | 56.56% |
 | 3 | 67.50% | 56.25% |
-
 
 | 리뷰 | 정답 | 예측 | 적중 |
 |---|---|---|---|
@@ -137,30 +135,26 @@ Smoke·Light·Basic에서 다음 토큰 예측 학습을 완료. 아래 손실�
 | 귀여운 캐릭터들도 많이 나와서 보러 가야 겠어요.. | 긍정 | 긍정 | O |
 | 블랙 코미디가 싫어요. | 부정 | 부정 | O |
 
-훈련 손실은 감소했지만 검증 정확도 개선은 제한적임. <br/>
+훈련 손실은 감소했지만 검증 정확도 개선은 제한적임. 
 
 ### 4.5 Light 규모 성능 개선
 - 다음 토큰 생성 : 에포크 수 5 -> 10 변경
 
-<img width="1755" height="896" alt="image" src="https://github.com/user-attachments/assets/5e4abf34-d48b-4871-8169-bc6d2aa97003" /><br/>
+<img alt="image" src="assets/report/section4-3-trimmed.png" />
 
-<br/>사전학습의 검증 손실이 에포크 수가 늘어남에 따라 유의미한 개선이 확인됨. (`5.633 → 4.993`)<br/>
-<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/89411bc9-c6a6-4522-a9a7-e3b4d9954368" /><br/>
+사전학습의 검증 손실이 에포크 수가 늘어남에 따라 유의미한 개선이 확인됨. (`5.633 → 4.993`)
+<img alt="image" src="assets/report/section4-4-trimmed.png" />
 
-<br/>실제 생성된 문장도 에포크 수가 늘어남에 따라 표현이 더 다양해지고 문장 형태가 일부 나타남을 확인.<br/>
+실제 생성된 문장도 에포크 수가 늘어남에 따라 표현이 더 다양해지고 문장 형태가 일부 나타남을 확인.
 
+<img alt="image" src="assets/report/section4-5-trimmed.png" />
 
-<img width="1999" height="786" alt="image" src="https://github.com/user-attachments/assets/7cfbda78-ca40-4130-bbda-dc3ee1f83004" /><br/>
+반면 감성 분류의 손실 함수 그래프에서도 변화가 생겼지만, 큰 개선은 없었음.(`0.712 → 0.681`)
+에포크 수가 늘어나도 검증 손실이 정체 되어 있는 것을 통해 에포크가 늘어나도 개선이 일어나지 않을 것으로 판단.
+-> **학습률 수정**을 통해 개선이 일어나는지 실험 진행.
 
-반면 감성 분류의 손실 함수 그래프에서도 변화가 생겼지만, 큰 개선은 없었음.(`0.712 → 0.681`)<br/>
-에포크 수가 늘어나도 검증 손실이 정체 되어 있는 것을 통해 에포크가 늘어나도 개선이 일어나지 않을 것으로 판단.<br/>
--> **학습률 수정**을 통해 개선이 일어나는지 실험 진행.<br/>
-
-<img width="3600" height="1100" alt="image" src="https://github.com/user-attachments/assets/5230cbb4-1900-4133-82fa-68842b890bda" /><br/>
-큰 변화는 없었지만, 학습률 1e-4에서 검증 손실이 계속 감소하는 경향을 보여 분류 학습을 10에포크로 늘려 추가 학습의 효과와 과적합 여부를 확인.<br/>
-
-
-
+<img alt="image" src="assets/report/section4-6-trimmed.png" />
+큰 변화는 없었지만, 학습률 1e-4에서 검증 손실이 계속 감소하는 경향을 보여 분류 학습을 10에포크로 늘려 추가 학습의 효과와 과적합 여부를 확인.
 
 ---
 
