@@ -140,12 +140,27 @@ Smoke·Light·Basic에서 다음 토큰 예측 학습을 완료. 아래 손실�
 훈련 손실은 감소했지만 검증 정확도 개선은 제한적임. <br/>
 
 ### 4.5 Light 규모 성능 개선
-Light의 사전학습을 5에포크에서 10에포크로 늘리고, 각 모델로 감성 분류를 3에포크씩 학습
+- 다음 토큰 생성 : 에포크 수 5 -> 10 변경
 
-<img width="1498" height="1050" alt="Light 사전학습 5·10에포크 및 감성 분류 손실 비교" src="https://github.com/user-attachments/assets/04c15fc3-985c-4407-8f05-0595b2b60f56" />
+<img width="1755" height="896" alt="image" src="https://github.com/user-attachments/assets/5e4abf34-d48b-4871-8169-bc6d2aa97003" /><br/>
 
-사전학습의 마지막 검증 손실은 `5.633 → 4.993`, 분류의 마지막 검증 손실은 `0.712 → 0.681`로 낮아짐.<br/>
-분류 관찰 정확도는 `56.25% → 59.69%`로 3.44%p 상승했으나, 그 변화 폭이 크지 않기 때문에 유의미한 개선으로 보이지 않음.<br/>
+<br/>사전학습의 검증 손실이 에포크 수가 늘어남에 따라 유의미한 개선이 확인됨. (`5.633 → 4.993`)<br/>
+<img width="1536" height="1024" alt="image" src="https://github.com/user-attachments/assets/89411bc9-c6a6-4522-a9a7-e3b4d9954368" /><br/>
+
+<br/>실제 생성된 문장도 에포크 수가 늘어남에 따라 표현이 더 다양해지고 문장 형태가 일부 나타남을 확인.<br/>
+
+
+<img width="1999" height="786" alt="image" src="https://github.com/user-attachments/assets/7cfbda78-ca40-4130-bbda-dc3ee1f83004" /><br/>
+
+반면 감성 분류의 손실 함수 그래프에서도 변화가 생겼지만, 큰 개선은 없었음.(`0.712 → 0.681`)<br/>
+에포크 수가 늘어나도 검증 손실이 정체 되어 있는 것을 통해 에포크가 늘어나도 개선이 일어나지 않을 것으로 판단.<br/>
+-> **학습률 수정**을 통해 개선이 일어나는지 실험 진행.<br/>
+
+<img width="3600" height="1100" alt="image" src="https://github.com/user-attachments/assets/5230cbb4-1900-4133-82fa-68842b890bda" /><br/>
+큰 변화는 없었지만, 학습률 1e-4에서 검증 손실이 계속 감소하는 경향을 보여 분류 학습을 10에포크로 늘려 추가 학습의 효과와 과적합 여부를 확인.<br/>
+
+
+
 
 ---
 
