@@ -1,30 +1,30 @@
 # REPORT — mini GPT LLM 구현
 
-코드를 길게 복사하지 말고, 구현할 때 판단한 내용과 검증 근거를 작성합니다.
+
 
 ## 0. 반·팀원
 
 | 반 | 팀명 | 팀원 | 구현·리뷰 방식 |
 |---|---|---|---|
-| | | | |
+| 302| 3| 이민호, 이정욱, 유재성| 각자 구현 후 코어 타임에 리뷰|
 
 ---
 
 ## 1. 전체 흐름
 
-text -> token -> Dataset -> attention -> GPT -> loss·classification이 어떻게 연결되는지 설명합니다.
-대표 tensor 상태는 `python tools/selfcheck.py --day 7 --trace`로 확인할 수 있습니다.
+text -> token -> Dataset -> attention -> GPT -> loss·classification이 어떻게 연결되는지 설명.
+대표 tensor 상태는 `python tools/selfcheck.py --day 7 --trace`로 확인 가능.
 
 ```text
 text
 -> UTF-8 bytes / BPE token IDs
--> next-token Dataset (input, target)        (B, T) / (B, T)
--> tok_emb + pos_emb                         (B, T, C)
--> causal multi-head self-attention          (B, H, T, T) -> (B, T, C)
--> TransformerBlock x N                      (B, T, C)
--> final_norm -> out_head                    (B, T, V)
+-> next-token Dataset (input, target)        (2, 8) / (2, 8)
+-> tok_emb + pos_emb                         (2, 8, 64)
+-> causal multi-head self-attention          (2, 4, 8, 8) -> (2, 8, 64)
+-> TransformerBlock x N                      (2, 8, 64)
+-> final_norm -> out_head                    (2, 8, 300)
 -> cross entropy loss / 다음 token 생성
--> out_head 교체 -> 마지막 non-pad 위치 logits (B, 2)
+-> out_head 교체 -> 마지막 non-pad 위치 logits (2, 2)
 ```
 
 설명:
@@ -33,22 +33,62 @@ text
 
 ## 2. 핵심 구현
 
-판단한 지점과 틀리기 쉬운 부분을 씁니다.
+판단한 지점과 틀리기 쉬운 부분을 작성.
 
 ### 2.1 BPE (`get_pair_counts`, `merge_pair`, `train`)
+
+텍스트를 UTF-8 바이트로 변환한 뒤, 인접 토큰 쌍의 빈도를 세어 가장 자주 등장하는 쌍을 새 토큰으로 병합했다. 새 토큰의 바이트는 두 토큰의 바이트를 이어 붙여 구성하고, 학습한 병합 순서를 인코딩에서도 유지했다.
+
+쌍이 겹치는 경우 같은 위치를 중복 병합하지 않도록, 왼쪽부터 확인해 병합 시 두 칸을 이동했다. 손으로 계산한 병합 결과와 비교하고, 한글·영문이 섞인 텍스트의 encode → decode 결과가 원문과 같은지 확인했다.
+
 ### 2.2 Dataset (`GPTDatasetV1`)·Embedding
+
+토큰 시퀀스를 슬라이딩 윈도로 잘라 입력과 정답을 구성했다. 각 위치에서 다음 토큰을 예측하도록 정답은 입력보다 한 위치 뒤에서 시작하며, 두 텐서는 모두 (B, T) 형태를 갖는다. 마지막 샘플에서도 정답 토큰이 존재하도록 시작 위치의 범위를 제한했다.
+
+토큰 임베딩에 위치 임베딩을 더해 토큰의 종류와 순서를 함께 표현했다. 입력·정답이 한 칸 차이인지 확인하고, 같은 토큰도 위치가 다르면 임베딩을 더한 결과가 달라지는지 확인했다.
+
 ### 2.3 Attention (single-head, causal multi-head)
+
+Q와 K의 내적으로 토큰 간 참고 점수를 계산하고, head 차원의 제곱근으로 나누어 점수의 규모를 조절했다. 참고할 토큰 방향인 마지막 축에 softmax를 적용한 뒤 V의 가중합을 구해 문맥 정보를 모았다.
+
+미래 위치의 점수는 softmax 전에 −∞로 바꾸어 해당 가중치가 0이 되게 했으며, 현재 토큰도 참고할 수 있도록 대각선은 가리지 않았다. Multi-head에서는 Q·K·V를 (B, H, T, D)로 나누어 같은 attention 함수를 호출하고, 계산 결과를 다시 결합해 출력 projection을 적용했다. 마스크 적용 전·후 가중치를 비교하고, 미래 토큰을 변경해도 과거 출력이 유지되는지 확인했다.
+
 ### 2.4 Block·GPT (LayerNorm, FeedForward, TransformerBlock, GPTModel, `calc_loss_batch`, generation)
+
+LayerNorm은 각 토큰의 마지막 feature 축을 기준으로 정규화하고, FFN은 차원을 4배로 확장한 뒤 GELU와 선형 변환을 거쳐 원래 크기로 되돌리도록 구성했다. TransformerBlock은 정규화 후 attention과 FFN을 적용하는 pre-LN 구조로 만들고, 각 경로에 입력을 더하는 residual 연결을 두어 표현 크기를 유지했다.
+
+GPT는 토큰·위치 임베딩을 블록들과 최종 정규화에 통과시킨 뒤, out_head로 어휘별 로짓 (B, T, V)을 출력한다. 손실 계산에서는 로짓과 정답을 각각 (B×T, V), (B×T,)로 펼쳐 위치별 대응을 유지하고, softmax 전 로짓으로 교차 엔트로피를 계산했다.
+
+생성 시에는 최근 context_size개 토큰만 모델에 넣고, 마지막 위치에서 점수가 가장 큰 토큰을 선택해 입력 뒤에 붙이는 과정을 반복했다. Shape trace로 텐서 흐름을 확인하고, 초기 손실과 tiny-batch overfit으로 손실 계산과 가중치 갱신이 동작하는지 확인했다.
+
 ### 2.5 분류 (`prepare_for_classification`, `last_token_logits`)
+
+사전 학습 모델을 동결한 뒤 어휘 예측 헤드를 클래스 수에 맞는 Linear로 교체하고, 마지막 TransformerBlock·final_norm·새 분류 헤드만 학습하도록 설정했다. 기존 언어 표현을 재사용하면서 분류에 필요한 부분을 조정하도록 한 것이다.
+
+문장 분류에는 실제 토큰 중 앞선 문장 전체를 참고할 수 있는 마지막 유효 위치를 사용했다. 오른쪽 패딩 조건을 이용해 non-pad 토큰 수에서 1을 빼 인덱스를 구하고, 전부 패딩인 샘플은 실습 조건에 따라 위치 0을 선택했다. 샘플 번호와 해당 위치를 짝지어 (B, T, num_classes) 출력에서 (B, num_classes) 점수를 가져왔으며, 평가 모드에서 패딩 길이만 바꿔도 선택한 출력이 유지되는지 확인했다.
+
 
 ---
 
 ## 3. 검증 결과
 
-- 전체 테스트 결과 (`python tools/selfcheck.py --all`):
-- 초기 loss와 `ln(vocab_size)` 비교: ____ vs ____
+- 전체 테스트 결과 (`python tools/selfcheck.py --all`): 84 passed
+- 초기 loss와 `ln(vocab_size)` 비교: 5.861 vs 5.704
 - causal mask 확인 (mask 적용 전·후 attention matrix, 미래 token 변경 실험):
-- tiny-batch overfit: 초기 loss ____ -> 최종 loss ____ (____ step)
+causal_mask=True  
+tensor([[1.0000, 0.0000, 0.0000, 0.0000, 0.0000],
+     [0.4320, 0.5680, 0.0000, 0.0000, 0.0000],
+     [0.4480, 0.2830, 0.2690, 0.0000, 0.0000],
+     [0.2280, 0.2320, 0.2770, 0.2630, 0.0000],
+     [0.1510, 0.2340, 0.2700, 0.2310, 0.1140]], grad_fn=<RoundBackward1>)
+causal_mask=False
+tensor([[0.1950, 0.2490, 0.1890, 0.2140, 0.1550],
+        [0.1740, 0.2280, 0.2240, 0.2110, 0.1640],
+        [0.2180, 0.1380, 0.1310, 0.1610, 0.3520],
+        [0.1810, 0.1840, 0.2200, 0.2080, 0.2060],
+        [0.1510, 0.2340, 0.2700, 0.2310, 0.1140]], grad_fn=<RoundBackward1>)
+미래 token 변경 해도 과거 출력 동일함 확인
+- tiny-batch overfit: 초기 loss 5.718 -> 최종 loss 0.0030 (200 step)
 
 ---
 
@@ -58,9 +98,9 @@ text
 
 | 규모 | vocab | context | parameter 수 | step | 실행 범위 | train loss 변화 | validation loss 변화 |
 |---|---:|---:|---:|---:|---|---|---|
-| Smoke | 300 | 32 | | | | | |
-| Light | 1000 | 64 | | | | | |
-| Basic | 3000 | 128 | | | | | |
+| Smoke | 300 | 32 | 140,160| 67| 1/1| 5.750->4.556| 5.802->4.434|
+| Light | 1000 | 64 | 660,224| 800| 5/5| 7.058->5.440| 7.064->5.633|
+| Basic | 3000 | 128 | 2,954,112| 784| 2/2| 8.156->6.759| 8.162->6.805|
 
 - 실행 환경 (로컬 CPU / Colab GPU 등):
 - loss curve: (이미지 첨부)
@@ -80,7 +120,7 @@ text
 
 ## 6. 참고와 AI 사용
 
-AI 사용 자체는 감점 사유가 아닙니다. 사용 사실과 검증 과정을 기록합니다.
+ 사용 사실과 검증 과정을 기록.
 
 | 출처 (교재 / HINTS.md 단계 / 동료 / AI) | 질문·참고 내용 | 먼저 시도한 것 | 직접 검증한 방법 |
 |---|---|---|---|
