@@ -24,13 +24,7 @@ text
 -> cross entropy loss / 다음 token 생성
 -> out_head 교체 -> 마지막 non-pad 위치 logits (2, 2)
 ```
-<img width="1630" height="965" alt="image" src="https://github.com/user-attachments/assets/8e01fc2d-beff-44e1-8c28-30743b5b486a" />
-
-
-
-
-
-
+![alt text](image.png)
 
 
 ---
@@ -96,6 +90,8 @@ GPT는 토큰·위치 임베딩을 블록들과 최종 정규화에 통과시킨
 - 실행 환경 (로컬 CPU / Colab GPU 등):
 - loss curve: 
 
+<img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/ef753e91-30cf-4b7c-bd6f-8ea89e8e59f4" />
+<br/>
 [Smoke]
 <br/>
 <img width="700" height="400" alt="image" src="https://github.com/user-attachments/assets/81c5b023-dced-4d60-8583-6493894d6866" />
@@ -119,11 +115,49 @@ GPT는 토큰·위치 임베딩을 블록들과 최종 정규화에 통과시킨
 
     
 - 완료한 가장 큰 규모의 생성 예시 (prompt, 생성 방식, 결과):
+  - 모델: 사전 학습 2epoch를 완료한 Basic 모델 (`data/basic_ckpt.pth`).
+  - Prompt: `이 영화는`
+  - 생성 방식: Greedy 방식으로 매번 마지막 위치의 로짓이 가장 큰 토큰을 선택하고, 입력 뒤에 붙이는 과정을 50회 반복했다. 모델에 넣는 문맥은 최근 128토큰 이내로 제한했다.
+  - 마지막 epoch에서 출력된 결과:
+
+    ```text
+    이 영화는 잘한 느낌을 보고 그려운거운거운가...이 아니라, 이것은 이지. 정말 재미있다. 그려한건, 이것이면 이것은거운거운 영화..정말 잘한 느낌을
+    ```
+
+  - 문장 형태의 표현이 나타났지만 비정상적인 단어 조합과 반복이 남았다. 정해진 정답 문장과 비교하는 항목이 아니라, 예측한 토큰을 입력에 추가하며 문장을 확장하는 autoregressive generation의 동작을 관찰했다.
+
 - 감성 분류 실행 조건 (backbone, 데이터 수, max_length, epoch):
+  - 아래 결과는 기본 Light 분류 실행 기준이다. 학습률·학습 범위를 변경한 추가 실험은 5장에 기록했다.
+  - Backbone: 사전 학습된 Light 모델 (`data/light_ckpt.pth`, vocab 1,000, context 64, embedding 128, TransformerBlock 2개).
+  - 데이터: NSMC 감성 분류 훈련 4,000개, 검증 800개. 레이블은 `0: 부정`, `1: 긍정`이다.
+  - 입력: `max_length=64`. 긴 리뷰는 잘라내고 짧은 리뷰에는 오른쪽 패딩을 적용한 뒤, 마지막 non-pad 위치의 로짓을 사용했다.
+  - 학습: 3epoch, 훈련 batch size 16, AdamW, learning rate `5e-4`, weight decay `0.1`, seed 42.
+  - 전체 모델을 동결한 뒤 분류 헤드를 새로 만들고 마지막 TransformerBlock과 final_norm을 학습 가능하게 했다. 학습 가능한 파라미터는 198,402개, 분류 모델 전체 파라미터는 532,482개였다.
+
 - 감성 분류 loss, 관찰 정확도, 예측 예시:
-<br/>
-<img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/ef753e91-30cf-4b7c-bd6f-8ea89e8e59f4" />
-<br/>
+  - 손실 함수: 마지막 non-pad 위치의 클래스 로짓과 문장별 정답 레이블 사이의 교차 엔트로피.
+  - 첫 평가 → 마지막 기록: train loss `0.797 → 0.480`, validation loss `0.848 → 0.712`. 마지막 손실 기록은 Step 700이며, 전체 분류 학습은 750step을 수행했다.
+  - Epoch별 관찰 정확도:
+
+    | Epoch | Training accuracy | Validation accuracy |
+    |---|---:|---:|
+    | 1 | 60.00% | 53.75% |
+    | 2 | 62.50% | 56.56% |
+    | 3 | 67.50% | 56.25% |
+
+  - 위 손실과 정확도는 `eval_iter=5`로 각 로더의 5개 배치를 평가한 값이다. 정확도의 평가 범위는 훈련 80개·검증 320개이며, 전체 검증 800개나 테스트 세트의 성능을 뜻하지 않는다.
+  - 노트북에 출력된 예측 예시:
+
+    | 리뷰 | 정답 | 예측 | 적중 |
+    |---|---|---|---|
+    | 개재미없다. 감독의 연출력의 한계 | 부정 | 긍정 | X |
+    | 이제서야 보게된 대 명작 연출미가 정말 훌륭하다!!!!!!!! | 긍정 | 긍정 | O |
+    | 소주미라클을 만들어라 | 부정 | 부정 | O |
+    | 귀여운 캐릭터들도 많이 나와서 보러 가야 겠어요.. | 긍정 | 긍정 | O |
+    | 블랙 코미디가 싫어요. | 부정 | 부정 | O |
+
+  - 훈련 손실은 감소했지만 검증 정확도 개선은 제한적이었다. 출력층 교체와 마지막 유효 위치 선택을 통해 사전 학습 모델의 표현을 문장별 감성 분류에 재사용하는 과정을 확인했다.
+
 
 ---
 
