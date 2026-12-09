@@ -72,18 +72,7 @@ GPT는 토큰·위치 임베딩을 블록들과 최종 정규화에 통과시킨
 - 전체 테스트 결과 (`python tools/selfcheck.py --all`): 84 passed
 - 초기 loss와 `ln(vocab_size)` 비교: 5.861 vs 5.704
 - causal mask 확인 (mask 적용 전·후 attention matrix, 미래 token 변경 실험):
-causal_mask=True  
-tensor([[1.0000, 0.0000, 0.0000, 0.0000, 0.0000],
-     [0.4320, 0.5680, 0.0000, 0.0000, 0.0000],
-     [0.4480, 0.2830, 0.2690, 0.0000, 0.0000],
-     [0.2280, 0.2320, 0.2770, 0.2630, 0.0000],
-     [0.1510, 0.2340, 0.2700, 0.2310, 0.1140]], grad_fn=<RoundBackward1>)
-causal_mask=False
-tensor([[0.1950, 0.2490, 0.1890, 0.2140, 0.1550],
-        [0.1740, 0.2280, 0.2240, 0.2110, 0.1640],
-        [0.2180, 0.1380, 0.1310, 0.1610, 0.3520],
-        [0.1810, 0.1840, 0.2200, 0.2080, 0.2060],
-        [0.1510, 0.2340, 0.2700, 0.2310, 0.1140]], grad_fn=<RoundBackward1>)
+<img width="689" height="1343" alt="image" src="https://github.com/user-attachments/assets/5ad881ab-8d89-4cbf-93f0-cd8850d62c55" />
 미래 token 변경 해도 과거 출력 동일함 확인
 - tiny-batch overfit: 초기 loss 5.718 -> 최종 loss 0.0030 (200 step)
 
