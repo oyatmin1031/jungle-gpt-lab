@@ -12,8 +12,6 @@
 
 ## 1. 전체 흐름
 
-text -> token -> Dataset -> attention -> GPT -> loss·classification이 어떻게 연결되는지 설명.
-대표 tensor 상태는 `python tools/selfcheck.py --day 7 --trace`로 확인 가능.
 
 ```text
 text
@@ -33,7 +31,6 @@ text
 
 ## 2. 핵심 구현
 
-판단한 지점과 틀리기 쉬운 부분을 작성.
 
 ### 2.1 BPE (`get_pair_counts`, `merge_pair`, `train`)
 
@@ -93,8 +90,6 @@ tensor([[0.1950, 0.2490, 0.1890, 0.2140, 0.1550],
 ---
 
 ## 4. 규모별 실행
-
-완료하지 못한 규모는 중단한 위치, 실행 환경, 확인한 결과를 기록합니다.
 
 | 규모 | vocab | context | parameter 수 | step | 실행 범위 | train loss 변화 | validation loss 변화 |
 |---|---:|---:|---:|---:|---|---|---|
