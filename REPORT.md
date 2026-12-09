@@ -24,6 +24,8 @@ text
 -> cross entropy loss / 다음 token 생성
 -> out_head 교체 -> 마지막 non-pad 위치 logits (2, 2)
 ```
+<img width="1755" height="896" alt="image" src="https://github.com/user-attachments/assets/68ae1d5f-0b88-417e-844c-1d22864a4027" />
+
 
 설명:
 
