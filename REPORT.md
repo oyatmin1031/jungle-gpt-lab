@@ -142,28 +142,36 @@ Smoke·Light·Basic에서 다음 토큰 예측 학습을 완료. 아래 손실�
 ### 4.5 Light 규모 성능 개선
 - 다음 토큰 생성 : 에포크 수 5 -> 10 변경
 
-<img alt="image" src="assets/report/section4-3-trimmed.png" />
+
+<img width="2171" height="724" alt="image" src="https://github.com/user-attachments/assets/0a63c712-5f4a-463a-bab3-480436247e32" /><br/>
+
 
 - 사전학습의 검증 손실이 에포크 수가 늘어남에 따라 유의미한 개선이 확인됨. (`5.633 → 4.993`)<br/>
-<img alt="image" src="assets/report/section4-4-trimmed.png" />
+<img alt="image" src="assets/report/section4-4-trimmed.png" /><br/>
 
 - 실제 생성된 문장도 에포크 수가 늘어남에 따라 표현이 더 다양해지고 문장 형태가 일부 나타남을 확인.
 
-<img alt="image" src="assets/report/section4-5-trimmed.png" />
+
+<img width="2171" height="724" alt="image" src="https://github.com/user-attachments/assets/36be0127-22cd-42ce-a0ca-1e70f3ad7319" /><br/>
 
 - 감성 분류의 손실 함수 그래프에서도 변화가 생겼지만, 큰 개선은 없었음(`0.712 → 0.681`).<br/>
   분류 학습 후반에 **검증 손실이 정체되는 모습**을 보여, 학습률을 먼저 낮춰 개선이 일어나는지 실험 진행.<br/>
 
-<img alt="image" src="assets/report/section4-6-trimmed.png" />
+
+<img width="2171" height="724" alt="image" src="https://github.com/user-attachments/assets/cc86714d-da82-466b-9dd8-d4e605cd7b06" /><br/>
 
 - 큰 변화는 없었지만, 1e-4에서 **검증 손실이 계속 감소하는 경향**을 보여 분류 학습을 10에포크로 늘린 후 추가 학습의 효과와 과적합 여부를 확인.<br/>
 
-<img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/b4827f58-90d4-4bd4-b5fc-8ff5a448b2b3" /><br/>
+
+<img width="2172" height="724" alt="image" src="https://github.com/user-attachments/assets/8e59b68a-0cb7-4dcb-9295-1d0e3669d6ad" /><br/>
+
 
 - 학습률을 1e-4로 고정하고 학습을 3→10에포크로 늘린 결과 훈련 손실은 0.620→0.470으로 감소했지만,<br/> **검증 손실은 0.674→0.694로 증가해 과적합 경향**이 나타남.<br/>
 - 이를 완화할 수 있는지 확인하기 위해, 나머지 조건을 유지하고 dropout을 0.1→0.2로 높여 비교 실험을 진행.<br/>
 
-<img width="2800" height="1000" alt="image" src="https://github.com/user-attachments/assets/b321fb8d-c2ba-4232-8a15-a455878d4a53" /><br/>
+
+<img width="2098" height="750" alt="image" src="https://github.com/user-attachments/assets/1e883a3d-e6ce-4ae9-8ae9-7805c378529a" /><br/>
+
 Dropout을 0.1→0.2로 높인 결과, 최종 훈련 손실은 0.470→0.564로 증가했지만 검증 손실은 0.694→0.676으로 감소.<br/>
 훈련·검증 손실의 격차와 학습 후반의 검증 손실 상승이 줄어들어 이번 실험에서는 과적합이 일부 완화된 것으로 보임.<br/>
 다만 학습 중 최저 검증 손실은 거의 같았기 때문에, 도달 가능한 최고 성능까지 개선됐다고 보기는 어려움.<br/>
