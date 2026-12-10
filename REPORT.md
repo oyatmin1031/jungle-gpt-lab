@@ -185,7 +185,9 @@ Dropout을 0.1→0.2로 높인 결과, 최종 훈련 손실은 0.470→0.564로 
 
 | 출처 (교재 / HINTS.md 단계 / 동료 / AI) | 질문·참고 내용 | 먼저 시도한 것 | 직접 검증한 방법 |
 |---|---|---|---|
-| | | | |
+| 교재 | 밑바닥부터 만들면서 배우는 LLM (LayerNorm, FeedForward, shortcut, TransformerBlock) | 4.5까지 직접 구현 | attention·model 테스트 실행 (25개 통과) |
+| AI | Day 7 개념: `GPTModel.forward`, loss 계산, 생성 | `forward`, `generate_text_simple`, `calc_loss_batch` 직접 구현 | 테스트 40개 통과, notebook에서 shape 출력 확인 |
+| HINTS.md Day 8 / AI | Day 8 분류 개념: 마지막 non-pad token의 logits를 쓰는 이유, `last_token_logits` 라인별 설명, argmax로 긍정·부정을 판단하는 방식 | HINTS.md의 Day 8 단계를 보고 `last_token_logits` 구현 | 전체 테스트 84개 통과, NSMC label이 0=부정, 1=긍정임을 확인 |
 
 ---
 
