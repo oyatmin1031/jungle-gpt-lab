@@ -151,7 +151,7 @@ Smoke·Light·Basic에서 다음 토큰 예측 학습을 완료. 아래 손실�
 
 <img alt="image" src="assets/report/section4-5-trimmed.png" />
 
-- 감성 분류의 손실 함수 그래프에서도 변화가 생겼지만, 큰 개선은 없었음.(`0.712 → 0.681`)<br/>
+- 감성 분류의 손실 함수 그래프에서도 변화가 생겼지만, 큰 개선은 없었음(`0.712 → 0.681`).<br/>
   분류 학습 후반에 **검증 손실이 정체되는 모습**을 보여, 학습률을 먼저 낮춰 개선이 일어나는지 실험 진행.<br/>
 
 <img alt="image" src="assets/report/section4-6-trimmed.png" />
